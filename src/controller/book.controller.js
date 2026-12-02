@@ -1,24 +1,27 @@
-let books = [
-  
-  {
-    id:1,
-    title: "Boook 1", 
-    },
-    {
-    id:2,
-    title: "Boook 2", 
-    },
-    {
-    id:3,
-    title: "Boook 3", 
-    },
-]
+import Book from "../models/book.model.js";
 
 const getBooks = async (req, res) => {
-  res.json({
-    message: "Books retrieved successfully",
-    data: books,
-  });
+  try {
+    const books = await Book.find();
+    if (allBooks?.lenght > 0) {
+      res.status(200).json({
+        data: allBooks,
+        success: true,
+        message: "Books fetched successfully",
+      })
+    } else {
+      res.status(404).json({
+        success: false,
+        message: "No books found",
+      })
+    }
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: "Error fetching books, please try again",
+      error: error.message
+    })
+  }
 };
 
 const getBookByID = async (req, res) => {
