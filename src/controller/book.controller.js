@@ -1,4 +1,6 @@
 import Book from "../models/book.model.js";
+import uploadToCloudinary from "../helpers/cloudinary.helper.js";
+import fs from "fs";
 
 const getBooks = async (req, res) => {
   try {
@@ -50,14 +52,20 @@ const getBookByID = async (req, res) => {
 
   const createBook = async (req, res) => {
     try {
-      const title = req.body.title;
-      const author = req.body.author;
-      const year = req.body.year;
+     const {title, author, year} = req.body;
 
+      let cover_page = {url: "", publicId: ""};
+      if (req.file) {
+        const {url, publicId} = await uploadToCloudinary(req.file.path)
+        cover_page = {url, publicId};
+        fs.unlinkSync(req.file.path);
+      }
+      
       const book = await Book.create({
         title: title,
         author: author,
-        year: year
+        year: year,
+        cover_page: cover_page
       });
 
       res.status(201).json({
@@ -66,6 +74,7 @@ const getBookByID = async (req, res) => {
         message: "New book created successfully"
       });
     } catch (error) {
+      console.error(error);
       res.status(500).json({
         message: "Error creating book, please try again"
       });
