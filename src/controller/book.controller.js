@@ -1,6 +1,7 @@
 import Book from "../models/book.model.js";
 import uploadToCloudinary from "../helpers/cloudinary.helper.js";
 import fs from "fs";
+import cloudinary from "cloudinary";
 
 const getBooks = async (req, res) => {
   try {
@@ -86,19 +87,42 @@ const updateBook = async (req, res) => {
     const bookID = req.params.id;
     const title = req.body.title;
     const year = req.body.year;
+     
+    const book = await Book.findByIdAndUpdate(bookID);
 
-    const book = await Book.findByIdAndUpdate(
-      bookID,
-      {
+      if (!book) {
+        res.status(404).json({
+          success: false,
+          message: "Book not found"
+        });
+      }
+
+      let cover_page ={url: "", publicId: ""};  
+      if (req.file) {
+        if (book.cover_page?.publicId) {
+          try {
+            await cloudinary.v2.uploader.destroy(book.cover_page.publicId);
+          } catch (error) {
+            console.error("Error deleting old cover image:", error);
+          }
+        }
+
+        const {url, publicId} = await uploadToCloudinary(req.file.path);
+        cover_page = {url, publicId};
+        fs.unlinkSync(req.file.path);
+      }
+ 
+
+ const Updatedbook = await Book.findByIdAndUpdate(bookID, {
         title: title,
-        year: year
-      },
-      { new: true }
-    );
-
+        year: year,
+        cover_page: cover_page
+      }, { new: true }
+    );  
+   
     res.status(200).json({
       success: true,
-      data: book,
+      data: Updatedbook,
       message: "Book updated successfully"
     });
       
@@ -120,8 +144,24 @@ const deleteBook = async (req, res) => {
         message: "Book with not found"
       });
     } else {
-      res.status(204);
+      
+      if (book.cover_page?.publicId) {
+        try {
+          await cloudinary.v2.uploader.destroy(book.cover_page.publicId);
+        } catch (error) {
+          console.error("Error deleting cover image:", error);
+        }
     }
+
+    await Book.findByIdAndDelete(bookID);
+
+    
+    }
+
+    return res.status(204).json({
+      success: true,
+      message: "Book deleted successfully"
+    });
   } catch (error) {
     res.status(500).json({
       success: false,
